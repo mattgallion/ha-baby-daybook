@@ -55,6 +55,7 @@ async def test_setup_creates_entities(hass: HomeAssistant, backend: FakeBackend)
 
     assert hass.states.get("binary_sensor.ada_sleep_timer").state == "off"
     assert hass.states.get("sensor.ada_sleep_started").state == "unknown"
+    assert float(hass.states.get("sensor.ada_current_sleep").state) == 0
 
     # Timed activities report when they ended, not when they started.
     last_sleep = hass.states.get("sensor.ada_last_sleep_ended")
@@ -111,6 +112,9 @@ async def test_incremental_update_starts_timer(
     assert timer.attributes["paused"] is False
     assert 19 < timer.attributes["elapsed_minutes"] < 22
     assert hass.states.get("sensor.ada_sleep_started").state != "unknown"
+    current = hass.states.get("sensor.ada_current_sleep")
+    assert 19 < float(current.state) < 22
+    assert current.attributes["running"] is True
     assert hass.states.get("sensor.ada_last_diaper_change").state == "unknown"
     # The finished sleep is still the "last ended" one while a new one runs.
     assert hass.states.get("sensor.ada_last_sleep_ended").state != "unknown"

@@ -36,6 +36,7 @@ You get one device per baby. Each entity answers a question a parent actually as
 |---|---|---|
 | `binary_sensor.<baby>_<type>_timer` | on / off | On while a timer is running *or paused*. Attributes: `started`, `elapsed_minutes`, `paused`, `side`. Good for automations and conditional cards. |
 | `sensor.<baby>_<type>_started` | "Sleep started 23 minutes ago" | Start of the running timer; empty when none is running. |
+| `sensor.<baby>_current_<type>` | 1 h 28 min | How long the running (or paused) session has lasted, e.g. `sensor.<baby>_current_sleep`. Updates every 30 seconds; 0 when nothing is running. |
 
 **How is today going?**
 
@@ -171,6 +172,17 @@ actions:
     data:
       message: "It's been 3 hours since Ada last ate."
 ```
+
+## To do
+
+Ideas for later; none of these exist yet. The integration is read-only today.
+
+- [ ] **Log from Home Assistant.** Write entries back to Baby Daybook from buttons, scripts and automations:
+  - [ ] Start and stop the sleep timer
+  - [ ] Log a diaper change (wet, dirty, or both)
+  - [ ] Log a bottle with a configurable default amount
+  - [ ] Start and stop other timers (breastfeeding with side switching, tummy time, …)
+- [ ] **Example dashboard** that uses the entities above.
 
 ## Units
 

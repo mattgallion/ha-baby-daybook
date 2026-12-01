@@ -52,6 +52,7 @@ async def async_setup_entry(
                     yield LastActivitySensor(coordinator, baby_uid, type_uid)
             for type_uid in timed:
                 yield StartedSensor(coordinator, baby_uid, type_uid)
+                yield CurrentDurationSensor(coordinator, baby_uid, type_uid)
 
     add_entities_dynamically(entry.runtime_data, async_add_entities, factory)
 
@@ -285,6 +286,42 @@ class StartedSensor(_TypeSensor):
     def native_value(self) -> datetime | None:
         activity = self.view.active_timers.get(self.type_uid)
         return activity.start if activity else None
+
+
+class CurrentDurationSensor(_TypeSensor):
+    """How long the running (or paused) session has lasted: 'Current sleep 1 h 28 min'.
+
+    Updates on every poll and reads 0 when nothing is running. It has a unit,
+    so Home Assistant keeps it out of the logbook.
+    """
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_suggested_display_precision = 0
+    _attr_icon = "mdi:timer-sand"
+
+    def __init__(self, coordinator: BabyDaybookCoordinator, baby_uid: str, type_uid: str) -> None:
+        super().__init__(coordinator, baby_uid, type_uid, f"current_{type_uid}")
+        self._attr_name = f"Current {self._label}"
+        self._attr_icon = "mdi:timer-sand"
+
+    @property
+    def native_value(self) -> float:
+        activity = self.view.active_timers.get(self.type_uid)
+        if activity is None:
+            return 0
+        return round(activity.elapsed(self.view.now).total_seconds() / 60, 1)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        activity = self.view.active_timers.get(self.type_uid)
+        if activity is None:
+            return {"running": False}
+        return {
+            "running": activity.in_progress,
+            "paused": activity.paused_at is not None,
+            "started": activity.start.isoformat(),
+        }
 
 
 class TemperatureSensor(_TypeSensor):

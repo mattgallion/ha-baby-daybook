@@ -63,13 +63,6 @@ SET_PASSWORD_SCHEMA = vol.Schema(
         )
     }
 )
-TOKEN_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_REFRESH_TOKEN): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.PASSWORD)
-        )
-    }
-)
 
 
 class BabyDaybookConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -88,13 +81,13 @@ class BabyDaybookConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Let the user pick how to sign in."""
-        return self.async_show_menu(step_id="user", menu_options=["email", "set_password", "token"])
+        return self.async_show_menu(step_id="user", menu_options=["set_password", "email"])
 
     async def async_step_reauth(
         self, entry_data: Mapping[str, Any]
     ) -> ConfigFlowResult:
         """Handle expired credentials."""
-        return self.async_show_menu(step_id="reauth", menu_options=["email", "set_password", "token"])
+        return self.async_show_menu(step_id="reauth", menu_options=["set_password", "email"])
 
     async def async_step_email(
         self, user_input: dict[str, Any] | None = None
@@ -107,7 +100,7 @@ class BabyDaybookConfigFlow(ConfigFlow, domain=DOMAIN):
                 refresh_token, _ = await async_sign_in_with_email(
                     session, user_input[CONF_EMAIL].strip(), user_input[CONF_PASSWORD]
                 )
-                return await self._async_finish(refresh_token, user_input[CONF_EMAIL])
+                return await self._async_finish(refresh_token, user_input[CONF_EMAIL].strip())
             except BabyDaybookAuthError:
                 errors["base"] = "invalid_auth"
             except BabyDaybookError:
@@ -155,28 +148,7 @@ class BabyDaybookConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"email": self._email},
         )
 
-    async def async_step_token(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Use a Firebase refresh token (for Google / Apple sign-in accounts)."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            try:
-                return await self._async_finish(
-                    user_input[CONF_REFRESH_TOKEN].strip(), None
-                )
-            except BabyDaybookAuthError:
-                errors["base"] = "invalid_auth"
-            except BabyDaybookError:
-                _LOGGER.exception("Error validating Baby Daybook token")
-                errors["base"] = "cannot_connect"
-        return self.async_show_form(
-            step_id="token", data_schema=TOKEN_SCHEMA, errors=errors
-        )
-
-    async def _async_finish(
-        self, refresh_token: str, title: str | None
-    ) -> ConfigFlowResult:
+    async def _async_finish(self, refresh_token: str, title: str) -> ConfigFlowResult:
         api = BabyDaybookApi(async_get_clientsession(self.hass), refresh_token)
         babies = await api.async_list_babies()
         user_id = api.user_id
@@ -192,9 +164,8 @@ class BabyDaybookConfigFlow(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         if not babies:
             _LOGGER.warning("Baby Daybook account has no babies yet")
-        names = ", ".join(b.get("name", "") for b in babies)
         return self.async_create_entry(
-            title=title or (f"Baby Daybook ({names})" if names else "Baby Daybook"),
+            title=title,
             data=data,
         )
 

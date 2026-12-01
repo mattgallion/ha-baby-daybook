@@ -98,21 +98,9 @@ Create a separate Baby Daybook account just for Home Assistant and share your ba
 
 Home Assistant stores only a Firebase session (refresh) token, not the password. If that session ever expires, Home Assistant shows a re-authentication prompt, and you sign in with the same email and password.
 
-**Already have a password?** If you set one before, choose **Email and password** and sign in directly.
+**Already have a password?** If you set one before, choose **I already set a password for this account** and sign in directly.
 
-**Sign in with Apple:** use the *Refresh token* option. You can get a token with the community [baby-daybook-sdk](https://github.com/kamilio/baby-daybook-sdk) CLI. Run it on any computer with Node.js 22+ and Chrome:
-
-```bash
-npx -p @kamilio/baby-daybook-sdk baby-daybook login apple
-```
-
-```bash
-cat ~/.config/baby-daybook/auth.json
-```
-
-Copy the `refreshToken` value into Home Assistant. Treat it like a password: it gives full access to your Baby Daybook account.
-
-**Sign in with Google / Facebook:** there's no simple token tool for these yet. If the account also has an email address, the emailed-code steps above may work. Otherwise, any tool that gets a Firebase refresh token for the `baby-daybook-app` project will work with the *Refresh token* option.
+Only email sign-in is supported. Accounts that sign in to the app with Google, Apple or Facebook aren't supported; create a dedicated email account for Home Assistant as described above.
 
 ## Dashboard examples
 

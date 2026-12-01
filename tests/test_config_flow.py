@@ -22,6 +22,7 @@ async def test_email_flow(hass: HomeAssistant, backend: FakeBackend) -> None:
         result["flow_id"], {"email": "me@example.com", "password": "pw"}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "me@example.com"
     assert result["result"].unique_id == USER
     assert result["data"] == {"refresh_token": "refresh-rotated", "user_id": USER}
     assert "password" not in result["data"]
@@ -45,14 +46,11 @@ async def test_email_flow_bad_password(hass: HomeAssistant, backend: FakeBackend
     assert result["errors"] == {"base": "invalid_auth"}
 
 
-async def test_token_flow(hass: HomeAssistant, backend: FakeBackend) -> None:
+async def test_menu_offers_only_email_options(hass: HomeAssistant, backend: FakeBackend) -> None:
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "token"})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"refresh_token": " abc "})
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Baby Daybook (Ada)"
+    assert result["menu_options"] == ["set_password", "email"]
 
 
 async def test_set_password_then_sign_in(hass: HomeAssistant, backend: FakeBackend) -> None:

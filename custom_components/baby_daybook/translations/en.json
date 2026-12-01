@@ -3,35 +3,26 @@
     "step": {
       "user": {
         "title": "Sign in to Baby Daybook",
-        "description": "Choose how your Baby Daybook account signs in.",
+        "description": "The Baby Daybook app signs in with an emailed code, but Home Assistant needs a password. If you haven't set one for this account yet, choose the emailed-code option and you'll be sent a link to set it.",
         "menu_options": {
-          "email": "Email and password",
-          "set_password": "I sign in with an emailed code (set up a password first)",
-          "token": "Refresh token (Google / Apple / Facebook sign-in)"
+          "set_password": "I sign in to the app with an emailed code",
+          "email": "I already set a password for this account"
         }
       },
       "reauth": {
         "title": "Sign in to Baby Daybook again",
-        "description": "Your Baby Daybook session has expired.",
+        "description": "Your Baby Daybook session has expired. Sign in again with the account's email and password.",
         "menu_options": {
-          "email": "Email and password",
-          "set_password": "I sign in with an emailed code (set up a password first)",
-          "token": "Refresh token (Google / Apple / Facebook sign-in)"
+          "set_password": "I sign in to the app with an emailed code",
+          "email": "I already set a password for this account"
         }
       },
       "email": {
-        "title": "Email and password",
-        "description": "Use the email and password you sign in to the Baby Daybook app with. Only a session token is stored; the password is not saved.",
+        "title": "Sign in",
+        "description": "Enter the account's email and the password you set for it. Only a session token is stored; the password is not saved.",
         "data": {
           "email": "Email",
           "password": "Password"
-        }
-      },
-      "token": {
-        "title": "Refresh token",
-        "description": "If you sign in with Google, Apple or Facebook, get a Firebase refresh token with the Baby Daybook CLI (see the README) and paste it here.",
-        "data": {
-          "refresh_token": "Refresh token"
         }
       },
       "set_password": {

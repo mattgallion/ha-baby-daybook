@@ -1,0 +1,70 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Baby Daybook",
+        "description": "Choose how your Baby Daybook account signs in.",
+        "menu_options": {
+          "email": "Email and password",
+          "set_password": "I sign in with an emailed code (set up a password first)",
+          "token": "Refresh token (Google / Apple / Facebook sign-in)"
+        }
+      },
+      "reauth": {
+        "title": "Sign in to Baby Daybook again",
+        "description": "Your Baby Daybook session has expired.",
+        "menu_options": {
+          "email": "Email and password",
+          "set_password": "I sign in with an emailed code (set up a password first)",
+          "token": "Refresh token (Google / Apple / Facebook sign-in)"
+        }
+      },
+      "email": {
+        "title": "Email and password",
+        "description": "Use the email and password you sign in to the Baby Daybook app with. Only a session token is stored; the password is not saved.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "token": {
+        "title": "Refresh token",
+        "description": "If you sign in with Google, Apple or Facebook, get a Firebase refresh token with the Baby Daybook CLI (see the README) and paste it here.",
+        "data": {
+          "refresh_token": "Refresh token"
+        }
+      },
+      "set_password": {
+        "title": "Add a password to your account",
+        "description": "Baby Daybook's emailed-code login doesn't use a password, but Home Assistant needs one. Sign in to the app with this email at least once, then enter it here. You'll get an email from Baby Daybook's sign-in service with a link to choose a password. This doesn't change how you sign in to the app.",
+        "data": {
+          "email": "Email"
+        }
+      },
+      "password_sent": {
+        "title": "Check your email",
+        "description": "A link to choose a password was sent to {email}. Check your spam folder if it doesn't show up. Open the link, choose a password, then select Submit to sign in with it."
+      }
+    },
+    "error": {
+      "invalid_auth": "Sign-in failed. Check your credentials.",
+      "cannot_connect": "Could not reach Baby Daybook's servers.",
+      "email_not_found": "No Baby Daybook account uses this email. Sign in to the app with it once first."
+    },
+    "abort": {
+      "already_configured": "This Baby Daybook account is already configured.",
+      "reauth_successful": "Signed in again successfully.",
+      "wrong_account": "You signed in to a different Baby Daybook account."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Baby Daybook options",
+        "data": {
+          "recent_count": "Number of activities in the \"Recent activity\" list"
+        }
+      }
+    }
+  }
+}

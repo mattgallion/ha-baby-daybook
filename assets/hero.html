@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  #hero {
+    position: relative; overflow: hidden;
+    width: 960px; height: 340px; box-sizing: border-box;
+    border-radius: 28px;
+    background:
+      radial-gradient(460px 300px at 92% 115%, rgba(236,143,54,0.28), transparent 70%),
+      radial-gradient(420px 260px at 4% -15%, rgba(255,255,255,0.7), transparent 70%),
+      linear-gradient(135deg, #FFF1DC 0%, #FCE3BF 60%, #F9D39E 100%);
+    display: flex; align-items: center; gap: 44px; padding: 0 56px;
+    color: #1E1B45;
+  }
+  .star { position: absolute; border-radius: 50%; background: #EC8F36; }
+  .icon { width: 196px; height: 196px; flex: none; filter: drop-shadow(0 16px 26px rgba(160,90,20,0.30)); }
+  .eyebrow {
+    display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #FFFFFF; padding: 6px 12px; border-radius: 999px;
+    background: #EC8F36;
+  }
+  h1 { margin: 16px 0 2px; font-size: 54px; line-height: 1.02; font-weight: 800; letter-spacing: -0.02em; color: #1E1B45; }
+  h2 { margin: 0; font-size: 26px; font-weight: 600; color: #3B3770; letter-spacing: -0.01em; }
+  p  { margin: 18px 0 20px; font-size: 17px; line-height: 1.45; color: #4A4570; max-width: 540px; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip {
+    display: flex; align-items: center; gap: 8px; font-size: 14px; color: #1E1B45;
+    padding: 8px 14px; border-radius: 12px;
+    background: rgba(255,255,255,0.75); border: 1px solid rgba(236,143,54,0.35);
+    box-shadow: 0 2px 6px rgba(160,90,20,0.08);
+  }
+  .chip b { font-weight: 700; }
+  .chip span { color: #5B5680; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3DB37A; box-shadow: 0 0 0 3px rgba(61,179,122,0.22); }
+</style>
+</head>
+<body>
+  <div id="hero">
+    <div class="star" style="left:430px;top:34px;width:4px;height:4px;opacity:.8"></div>
+    <div class="star" style="left:610px;top:58px;width:3px;height:3px;opacity:.6"></div>
+    <div class="star" style="left:870px;top:40px;width:5px;height:5px;opacity:.7"></div>
+    <div class="star" style="left:900px;top:250px;width:3px;height:3px;opacity:.5"></div>
+    <div class="star" style="left:250px;top:312px;width:4px;height:4px;opacity:.5"></div>
+    <img class="icon" src="icon.svg" alt="">
+    <div class="text">
+      <span class="eyebrow">Unofficial integration</span>
+      <h1>Baby Daybook</h1>
+      <h2>for Home Assistant</h2>
+      <p>Recent activities, running timers and today's totals from Baby Daybook, right on your Home Assistant dashboard.</p>
+      <div class="chips">
+        <div class="chip"><b>Last bottle</b><span>2 h ago · 4.5 oz</span></div>
+        <div class="chip"><span class="dot"></span><b>Sleep started</b><span>1h 12m ago</span></div>
+        <div class="chip"><b>Diapers today</b><span>5</span></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

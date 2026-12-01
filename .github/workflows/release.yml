@@ -1,0 +1,43 @@
+name: Release
+
+# Push a tag such as v0.2.1 (matching "version" in manifest.json) to publish a
+# release with the integration zipped for HACS.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches manifest version
+        run: |
+          manifest=$(python3 -c 'import json; print(json.load(open("custom_components/baby_daybook/manifest.json"))["version"])')
+          if [ "v${manifest}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match manifest version ${manifest}"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - run: pip install -r requirements_test.txt
+      - run: pytest -q
+
+      - name: Build zip
+        run: |
+          cd custom_components/baby_daybook
+          zip -r "${GITHUB_WORKSPACE}/baby_daybook.zip" . -x '__pycache__/*' '*.pyc'
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: baby_daybook.zip
+          generate_release_notes: true

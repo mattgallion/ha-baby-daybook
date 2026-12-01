@@ -367,7 +367,8 @@ class RecentActivitiesSensor(BabyDaybookEntity, SensorEntity):
         if not self.view.recent:
             return None
         latest = self.view.recent[0]
-        details = self.baby.describe(latest, self.view.now)
+        # No live elapsed time here: the state must not change every minute.
+        details = self.baby.describe(latest, self.view.now, live=False)
         text = self.baby.type_info(latest.type).name + (f" · {details}" if details else "")
         return text[:255]
 

@@ -281,8 +281,14 @@ class BabyData:
 
     # ---- presentation --------------------------------------------------
 
-    def describe(self, activity: Activity, now: datetime) -> str:
-        """Short human readable details, e.g. 'Formula · 120 mL'."""
+    def describe(self, activity: Activity, now: datetime, live: bool = True) -> str:
+        """Short human readable details, e.g. 'Formula · 120 mL'.
+
+        With ``live=False`` a running or paused timer is described without its
+        elapsed time, so the text only changes when something actually happens.
+        Use that for entity states: a state that ticks every minute floods the
+        logbook and history.
+        """
         parts: list[str] = []
         if group := self.groups.get(activity.group_uid):
             parts.append(group)
@@ -307,9 +313,9 @@ class BabyData:
             minutes = int(activity.elapsed(now).total_seconds() // 60)
             text = f"{minutes // 60}h {minutes % 60}m" if minutes >= 60 else f"{minutes}m"
             if activity.in_progress:
-                text += " (running)"
+                text = f"{text} (running)" if live else "running"
             elif activity.paused_at is not None:
-                text += " (paused)"
+                text = f"{text} (paused)" if live else "paused"
             parts.append(text)
         if activity.reaction:
             parts.append(activity.reaction.capitalize())

@@ -114,7 +114,11 @@ async def test_incremental_update_starts_timer(
     assert hass.states.get("sensor.ada_last_diaper_change").state == "unknown"
     # The finished sleep is still the "last ended" one while a new one runs.
     assert hass.states.get("sensor.ada_last_sleep_ended").state != "unknown"
-    assert hass.states.get("sensor.ada_recent_activity").state.startswith("Sleep")
+    # A running timer's elapsed time stays out of the state (it would change
+    # every minute), but is still in the attributes.
+    recent = hass.states.get("sensor.ada_recent_activity")
+    assert recent.state == "Sleep · running"
+    assert "(running)" in recent.attributes["activities"][0]["details"]
 
 
 async def test_falls_back_when_queries_forbidden(

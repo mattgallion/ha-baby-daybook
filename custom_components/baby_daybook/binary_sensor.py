@@ -39,6 +39,8 @@ class TimerBinarySensor(BabyDaybookEntity, BinarySensorEntity):
     """On while a timer (sleep, breastfeeding, ...) is running or paused."""
 
     _attr_device_class = BinarySensorDeviceClass.RUNNING
+    # Changes on every update while running; not worth a database row each time.
+    _unrecorded_attributes = frozenset({"elapsed_minutes"})
 
     def __init__(self, coordinator: BabyDaybookCoordinator, baby_uid: str, type_uid: str) -> None:
         super().__init__(coordinator, baby_uid, f"timer_{type_uid}")

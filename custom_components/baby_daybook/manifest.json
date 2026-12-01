@@ -1,8 +1,10 @@
 {
   "domain": "baby_daybook",
   "name": "Baby Daybook",
+  "after_dependencies": ["frontend"],
   "codeowners": ["@mattgallion"],
   "config_flow": true,
+  "dependencies": ["http"],
   "documentation": "https://github.com/mattgallion/ha-baby-daybook",
   "integration_type": "service",
   "iot_class": "cloud_polling",

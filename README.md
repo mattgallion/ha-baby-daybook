@@ -103,6 +103,20 @@ Home Assistant stores only a Firebase session (refresh) token, not the password.
 
 Only email sign-in is supported. Accounts that sign in to the app with Google, Apple or Facebook aren't supported; create a dedicated email account for Home Assistant as described above.
 
+## Live timer card
+
+The integration includes a card that shows a running timer as a live **HH:MM:SS** clock, counted in your browser every second. It's loaded automatically, so there's nothing extra to install. Look for **Baby Daybook timer** in the card picker, or add it in YAML:
+
+```yaml
+type: custom:baby-daybook-timer-card
+entity: sensor.ada_current_sleep
+name: Sleep            # optional
+idle_text: Awake       # optional, shown when the timer isn't running
+hide_when_idle: false  # optional, hide the card when the timer isn't running
+```
+
+Point it at any `sensor.<baby>_current_<activity>` entity. While the timer is paused, the clock stops and shows a **Paused** badge. Tapping the card opens the sensor's details. If the card doesn't appear right after installing or updating, refresh the browser.
+
 ## Dashboard examples
 
 **Timer and last-activity tiles**
@@ -182,7 +196,7 @@ Ideas for later; none of these exist yet. The integration is read-only today.
   - [ ] Log a diaper change (wet, dirty, or both)
   - [ ] Log a bottle with a configurable default amount
   - [ ] Start and stop other timers (breastfeeding with side switching, tummy time, …)
-- [ ] **Example dashboard** that uses the entities above.
+- [ ] **Example dashboard** that uses the entities above and the timer card.
 
 ## Units
 

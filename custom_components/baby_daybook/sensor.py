@@ -298,12 +298,11 @@ class CurrentDurationSensor(_TypeSensor):
     _attr_device_class = SensorDeviceClass.DURATION
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
     _attr_suggested_display_precision = 0
-    _attr_icon = "mdi:timer-sand"
 
     def __init__(self, coordinator: BabyDaybookCoordinator, baby_uid: str, type_uid: str) -> None:
         super().__init__(coordinator, baby_uid, type_uid, f"current_{type_uid}")
         self._attr_name = f"Current {self._label}"
-        self._attr_icon = "mdi:timer-sand"
+        self._attr_icon = "mdi:timer-sand"  # the base class sets the type's icon
 
     @property
     def native_value(self) -> float:
@@ -317,11 +316,14 @@ class CurrentDurationSensor(_TypeSensor):
         activity = self.view.active_timers.get(self.type_uid)
         if activity is None:
             return {"running": False}
-        return {
+        attrs: dict[str, Any] = {
             "running": activity.in_progress,
             "paused": activity.paused_at is not None,
             "started": activity.start.isoformat(),
         }
+        if activity.paused_at is not None:
+            attrs["paused_at"] = activity.paused_at.isoformat()
+        return attrs
 
 
 class TemperatureSensor(_TypeSensor):

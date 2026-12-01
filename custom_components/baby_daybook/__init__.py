@@ -2,16 +2,40 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .api import BabyDaybookApi
-from .const import BUILTIN_TYPES, CONF_REFRESH_TOKEN
+from .const import BUILTIN_TYPES, CONF_REFRESH_TOKEN, DOMAIN
 from .coordinator import BabyDaybookConfigEntry, BabyDaybookCoordinator
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+CARD_URL = "/baby_daybook/baby-daybook-timer-card.js"
+CARD_PATH = Path(__file__).parent / "frontend" / "baby-daybook-timer-card.js"
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the timer card and load it in every dashboard."""
+    if "frontend" not in hass.config.components or hass.http is None:
+        return True
+    from homeassistant.components.frontend import add_extra_js_url  # noqa: PLC0415
+
+    integration = await async_get_integration(hass, DOMAIN)
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(CARD_PATH), cache_headers=True)]
+    )
+    # The version query makes browsers fetch the new card after an update.
+    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: BabyDaybookConfigEntry) -> bool:

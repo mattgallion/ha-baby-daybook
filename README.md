@@ -7,7 +7,7 @@
 > [!CAUTION]
 > **This integration no longer works and can't be fixed, as of December 9, 2026.** Baby Daybook turned on [Firebase App Check](https://firebase.google.com/docs/app-check) enforcement. Every request from outside their official app is now rejected before sign-in even happens — the auth endpoint returns `Firebase App Check token is invalid`, and Firestore returns `Missing or insufficient permissions`. The official app keeps working because it ships a device-attestation provider (Play Integrity on Android, App Attest on iOS) that proves the request comes from a genuine, unmodified install of their app.
 >
-> This blocks **every** sign-in method — password, Google, Apple, emailed code — because App Check gates the request, not the login. The only way past it would be to forge a hardware-backed attestation token, which is circumventing a security control and risks the account being banned. **This project will not do that.** Baby Daybook has also said a public API isn't on their roadmap.
+> This blocks **every** sign-in method — password, Google, Apple, emailed code — because App Check gates the request, not the login. The only way past it would be to forge a hardware-backed attestation token, which is circumventing a security control and risks the account being banned. **This project will not do that.** Baby Daybook support has said there's no public API yet, and that they'd let users know if one becomes available — so a supported integration may be possible someday, but not today.
 >
 > The repository stays up for reference. If you installed the integration, disable or remove it so it stops sending requests that will be refused.
 

@@ -4,6 +4,9 @@
 
 # Baby Daybook for Home Assistant
 
+> [!CAUTION]
+> **Not working since December 9, 2026.** Baby Daybook's backend now refuses requests from this integration with "Missing or insufficient permissions", while the official app keeps working for the same account. It looks like Baby Daybook now only lets its own app read data. There's no supported way around that, and this project won't try to bypass it. Baby Daybook has said a public API isn't on their roadmap. If you installed this integration, disable or remove it so it stops sending requests that will be refused.
+
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/mattgallion/ha-baby-daybook)](https://github.com/mattgallion/ha-baby-daybook/releases/latest)
 [![Tests](https://github.com/mattgallion/ha-baby-daybook/actions/workflows/tests.yml/badge.svg)](https://github.com/mattgallion/ha-baby-daybook/actions/workflows/tests.yml)

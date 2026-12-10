@@ -5,7 +5,11 @@
 # Baby Daybook for Home Assistant
 
 > [!CAUTION]
-> **Not working since December 9, 2026.** Baby Daybook's backend now refuses requests from this integration with "Missing or insufficient permissions", while the official app keeps working for the same account. It looks like Baby Daybook now only lets its own app read data. There's no supported way around that, and this project won't try to bypass it. Baby Daybook has said a public API isn't on their roadmap. If you installed this integration, disable or remove it so it stops sending requests that will be refused.
+> **This integration no longer works and can't be fixed, as of December 9, 2026.** Baby Daybook turned on [Firebase App Check](https://firebase.google.com/docs/app-check) enforcement. Every request from outside their official app is now rejected before sign-in even happens — the auth endpoint returns `Firebase App Check token is invalid`, and Firestore returns `Missing or insufficient permissions`. The official app keeps working because it ships a device-attestation provider (Play Integrity on Android, App Attest on iOS) that proves the request comes from a genuine, unmodified install of their app.
+>
+> This blocks **every** sign-in method — password, Google, Apple, emailed code — because App Check gates the request, not the login. The only way past it would be to forge a hardware-backed attestation token, which is circumventing a security control and risks the account being banned. **This project will not do that.** Baby Daybook has also said a public API isn't on their roadmap.
+>
+> The repository stays up for reference. If you installed the integration, disable or remove it so it stops sending requests that will be refused.
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/mattgallion/ha-baby-daybook)](https://github.com/mattgallion/ha-baby-daybook/releases/latest)

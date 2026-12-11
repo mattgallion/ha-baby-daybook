@@ -99,14 +99,46 @@ def test_sleep_split_by_day_and_night() -> None:
         {"uid": "b1", "type": "food", "startMillis": _ms(NOW - timedelta(minutes=10))},
     )
     view = baby.refresh_view(NOW, UTC)
-    # Night window is 20:00 -> 07:00: 19:30-20:00 falls outside it.
-    assert view.sleep.night == timedelta(hours=10, minutes=15)
+    # Each session is counted whole in its primary bucket: n1 (6h30m) + n2
+    # (4h15m) = 10h45m of night, including n1's 19:30-20:00 start.
+    assert view.sleep.night == timedelta(hours=10, minutes=45)
     assert view.sleep.night_sessions == 2
     assert not view.sleep.night_in_progress
     assert view.sleep.day == timedelta(minutes=40)
     assert view.sleep.naps == 1
     assert view.last_ended["sleeping"].uid == "d1"
     assert view.last_feeding.uid == "b1"
+
+
+def test_morning_lie_in_counts_as_night_not_day() -> None:
+    """A single overnight sleep ending after wake-up hour stays all night.
+
+    Regression: the tail past 07:00 used to be sliced off into a phantom nap,
+    inflating day sleep and deflating night sleep by the same amount.
+    """
+    baby = _baby(
+        # One continuous night: 19:25 -> 07:55 (12h30m), ending after wake hour.
+        {"uid": "n1", "type": "sleeping",
+         "startMillis": _ms(MIDNIGHT - timedelta(hours=4, minutes=35)),
+         "endMillis": _ms(MIDNIGHT + timedelta(hours=7, minutes=55))},
+    )
+    view = baby.refresh_view(NOW, UTC)
+    assert view.sleep.night == timedelta(hours=12, minutes=30)
+    assert view.sleep.night_sessions == 1
+    assert view.sleep.day == timedelta(0)
+    assert view.sleep.naps == 0
+
+
+def test_in_progress_nap_counts_full_duration() -> None:
+    """A nap still running is counted up to now, not split or dropped."""
+    baby = _baby(
+        {"uid": "d1", "type": "sleeping",
+         "startMillis": _ms(NOW - timedelta(minutes=41)), "inProgress": True},
+    )
+    view = baby.refresh_view(NOW, UTC)
+    assert view.sleep.day == timedelta(minutes=41)
+    assert view.sleep.naps == 1
+    assert view.sleep.night == timedelta(0)
 
 
 def test_parse_daytime_range() -> None:

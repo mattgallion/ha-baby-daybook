@@ -5,11 +5,9 @@
 # Baby Daybook for Home Assistant
 
 > [!WARNING]
-> **Unstable since December 2026 — it may stop working at any time.** Around December 9, 2026 access started breaking intermittently: requests were rejected (`Missing or insufficient permissions` from Firestore), and at least once the auth endpoint returned `Firebase App Check token is invalid`. [Firebase App Check](https://firebase.google.com/docs/app-check) proves a request comes from a genuine install of the official app, so if Baby Daybook ever enforces it fully, this integration — and every sign-in method it could use — stops working, and there is no legitimate way around it (forging device attestation is circumventing a security control, and this project won't do that).
+> **This integration depends on an undocumented backend and could stop working at any time.** Baby Daybook has no public API, so it reads your data from the same Firebase backend the app uses; a change on their side could break it, and support has said they'd let users know if a public API ever becomes available.
 >
-> As of this writing it works again, with the cheap incremental sync. A contributing factor to the earlier outage was a bug, now fixed: when a sync hiccup happened, the integration re-downloaded the whole history every 30 seconds, a self-inflicted load that likely made things worse. It now backs off and recovers instead.
->
-> **Treat this as experimental and expect it to break.** Baby Daybook support has said there's no public API yet, and that they'd let users know if one becomes available.
+> The one disruption so far was self-inflicted: a bug re-downloaded the entire history every 30 seconds whenever a sync hiccupped, which likely tripped the backend's rate limiting and locked us out for a while. That's fixed — each poll now fetches only what changed and backs off after a failure, so a transient rate limit clears on its own within a few minutes.
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/mattgallion/ha-baby-daybook)](https://github.com/mattgallion/ha-baby-daybook/releases/latest)
@@ -123,6 +121,18 @@ hide_when_idle: false  # optional, hide the card when the timer isn't running
 ```
 
 Point it at any `sensor.<baby>_current_<activity>` entity. While the timer is paused, the clock stops and shows a **Paused** badge. Tapping the card opens the sensor's details. If the card doesn't appear right after installing or updating, refresh the browser.
+
+## Summary card
+
+A single at-a-glance tile for one baby, in Baby Daybook's palette: current sleep state (a live clock while asleep, or how long ago they woke), time since the last feeding and diaper, and today's totals. It ticks every second in your browser, so "time ago" and a running sleep timer stay live without writing to the database. It's loaded automatically too — look for **Baby Daybook summary** in the card picker, or add it in YAML:
+
+```yaml
+type: custom:baby-daybook-summary-card
+prefix: ada        # entity slug: uses sensor.ada_*, binary_sensor.ada_*
+name: Ada          # optional; defaults to the baby's name
+```
+
+The only required option is `prefix` — the baby's entity slug (the part between the domain and the metric, e.g. `ada` in `sensor.ada_recent_activity`). The today totals adapt to how you feed: bottle, breastfeeding and meal chips appear only for the methods you actually use, so the tile stays relevant whether you're bottle-feeding, nursing, on solids, or a mix. If the card doesn't appear right after installing or updating, refresh the browser.
 
 ## Dashboard examples
 

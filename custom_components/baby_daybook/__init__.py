@@ -19,22 +19,28 @@ from .coordinator import BabyDaybookConfigEntry, BabyDaybookCoordinator
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-CARD_URL = "/baby_daybook/baby-daybook-timer-card.js"
-CARD_PATH = Path(__file__).parent / "frontend" / "baby-daybook-timer-card.js"
+FRONTEND_DIR = Path(__file__).parent / "frontend"
+CARD_BASE_URL = "/baby_daybook"
+CARD_FILES = (
+    "baby-daybook-timer-card.js",
+    "baby-daybook-summary-card.js",
+)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the timer card and load it in every dashboard."""
+    """Serve the dashboard cards and load them in every dashboard."""
     if "frontend" not in hass.config.components or hass.http is None:
         return True
     from homeassistant.components.frontend import add_extra_js_url  # noqa: PLC0415
 
     integration = await async_get_integration(hass, DOMAIN)
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(CARD_URL, str(CARD_PATH), cache_headers=True)]
+        [StaticPathConfig(CARD_BASE_URL, str(FRONTEND_DIR), cache_headers=True)]
     )
-    # The version query makes browsers fetch the new card after an update.
-    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
+    # Cache-bust on the integration version, so an update is fetched after an
+    # upgrade but the cards are cached between restarts otherwise.
+    for name in CARD_FILES:
+        add_extra_js_url(hass, f"{CARD_BASE_URL}/{name}?v={integration.version}")
     return True
 
 

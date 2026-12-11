@@ -225,7 +225,13 @@ class BabyData:
     def _sleep_summary(
         self, visible: list[Activity], today: date, now: datetime, tz: tzinfo
     ) -> SleepSummary:
-        """Day sleep so far today and the current or most recent night."""
+        """Day sleep so far today and the current or most recent night.
+
+        Each sleep is counted whole, in the bucket where most of it falls, not
+        sliced at the day/night boundary. So a morning lie-in that ends after
+        wake-up hour counts entirely as night sleep instead of leaking its tail
+        into a phantom nap, and a daytime nap is counted in full.
+        """
         day_from, day_to = self.daytime
         day_start = _at(today, day_from, tz)
         day_end = _at(today, day_to, tz)
@@ -243,14 +249,17 @@ class BabyData:
                 break
             if activity.type != "sleeping":
                 continue
-            if now > day_start:
-                summary.day += _overlap(activity, day_start, day_end, now)
-                if day_start <= activity.start < day_end:
-                    summary.naps += 1
-            in_night = _overlap(activity, night[0], night[1], now)
-            if in_night:
-                summary.night += in_night
+            dur = activity.elapsed(now)
+            night_ov = _overlap(activity, night[0], night[1], now)
+            day_ov = _overlap(activity, day_start, day_end, now)
+            if night_ov > timedelta(0) and night_ov >= day_ov:
+                # Primarily a night sleep: count the whole session as night.
+                summary.night += dur
                 summary.night_sessions += 1
+            elif day_start <= activity.start < day_end:
+                # A nap that started within today's daytime window.
+                summary.day += dur
+                summary.naps += 1
         summary.night_in_progress = night[0] <= now < night[1]
         return summary
 

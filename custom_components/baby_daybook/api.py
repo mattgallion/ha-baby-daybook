@@ -287,9 +287,9 @@ class BabyDaybookApi:
                     if response.status == 401:
                         raise BabyDaybookAuthError("Firestore rejected the token")
                     if response.status >= 400:
+                        detail = _firebase_error_code(payload) or str(payload)[:200]
                         raise BabyDaybookApiError(
-                            f"Firestore {method} failed ({response.status}): "
-                            f"{_firebase_error_code(payload)}",
+                            f"Firestore {method} failed ({response.status}): {detail}",
                             response.status,
                         )
                     return payload

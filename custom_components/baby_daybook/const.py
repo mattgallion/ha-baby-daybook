@@ -13,6 +13,10 @@ CONF_RECENT_COUNT: Final = "recent_count"
 
 DEFAULT_SCAN_INTERVAL: Final = timedelta(seconds=30)
 FULL_RESYNC_INTERVAL: Final = timedelta(hours=6)
+# When a poll fails, back off up to this long and, after this many consecutive
+# failures, try one full resync to recover instead of hammering the backend.
+MAX_BACKOFF_INTERVAL: Final = timedelta(minutes=30)
+RECOVER_AFTER_FAILURES: Final = 2
 DEFAULT_RECENT_COUNT: Final = 15
 
 # Firebase project used by the Baby Daybook Android app. These identify the app

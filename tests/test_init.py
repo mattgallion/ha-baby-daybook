@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.baby_daybook.const import DOMAIN
+from custom_components.baby_daybook.const import DEFAULT_SCAN_INTERVAL, DOMAIN
 
 from .conftest import BABY, USER, FakeBackend, action, doc, ms
 
@@ -125,29 +125,53 @@ async def test_incremental_update_starts_timer(
     assert "(running)" in recent.attributes["activities"][0]["details"]
 
 
-async def test_falls_back_when_queries_forbidden(
-    hass: HomeAssistant, backend: FakeBackend, freezer: FrozenDateTimeFactory
+async def test_incremental_failure_backs_off_then_recovers(
+    hass: HomeAssistant, backend: FakeBackend
 ) -> None:
-    await _setup(hass)
+    """A forbidden incremental query must not trigger a full re-download every poll.
+
+    Instead the coordinator keeps the last good data, backs off, and after a
+    couple of failures does one recovery full sync (which still works, since it
+    reads documents rather than running the query).
+    """
+    entry = await _setup(hass)
+    coord = entry.runtime_data
+
+    # A new activity exists, but the incremental query is now forbidden.
+    backend.actions.append(
+        action(
+            "a5", "breastfeeding", backend.now - timedelta(minutes=5),
+            backend.svt + timedelta(seconds=50),
+            inProgress=0, pauseMillis=ms(backend.now - timedelta(minutes=2)), side="left",
+        )
+    )
     backend.query_status = 403
     backend.query_rows = {"error": {"message": "PERMISSION_DENIED"}}
-    backend.actions.append(
-        action("a5", "breastfeeding", backend.now - timedelta(minutes=5), backend.svt,
-               inProgress=0, pauseMillis=ms(backend.now - timedelta(minutes=2)), side="left")
-    )
     backend.register()
 
-    freezer.tick(timedelta(seconds=31))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    # First forbidden poll: failure, backoff, and crucially no full re-download.
+    await coord.async_refresh()
+    assert coord.last_update_success is False
+    assert coord.update_interval > DEFAULT_SCAN_INTERVAL
+    # Entities go unavailable on a failed update rather than the integration
+    # re-downloading the whole collection (register() cleared the call log).
+    assert hass.states.get("binary_sensor.ada_breastfeeding_timer").state == "unavailable"
+    assert not any(str(c[1]).endswith("/dailyActions") for c in backend.mock.mock_calls)
 
+    # Second failure arms the recovery full sync.
+    await coord.async_refresh()
+    assert coord.last_update_success is False
+
+    # Recovery: the next poll full-syncs (document reads, which still work) and
+    # picks up the new activity, then returns to the normal interval.
+    await coord.async_refresh()
+    await hass.async_block_till_done()
+    assert coord.last_update_success is True
+    assert coord.update_interval == DEFAULT_SCAN_INTERVAL
     timer = hass.states.get("binary_sensor.ada_breastfeeding_timer")
     assert timer.state == "on"
     assert timer.attributes["paused"] is True
     assert timer.attributes["side"] == "left"
-    assert 2.9 < timer.attributes["elapsed_minutes"] < 3.2
-
-
 
 
 async def test_caregiver_only_account(hass: HomeAssistant, backend: FakeBackend) -> None:

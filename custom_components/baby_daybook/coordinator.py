@@ -5,6 +5,12 @@ activity history once, then on every poll ask Firestore only for documents
 whose server timestamp (`svt`) is newer than the newest one seen. Every write
 by the app, including soft deletes, bumps `svt`, so this keeps the local copy
 complete while each poll transfers almost nothing.
+
+When a poll fails, the coordinator keeps the last good data, backs off
+exponentially, and after a couple of failures attempts one full resync to
+recover. It deliberately never re-downloads the whole history on every poll:
+for a busy account that is tens of thousands of reads every 30 seconds, which
+is self-defeating and can trip the backend's abuse limits.
 """
 
 from __future__ import annotations
@@ -29,7 +35,13 @@ from .api import (
     baby_doc_id,
     is_true,
 )
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, FULL_RESYNC_INTERVAL
+from .const import (
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    FULL_RESYNC_INTERVAL,
+    MAX_BACKOFF_INTERVAL,
+    RECOVER_AFTER_FAILURES,
+)
 from .models import Activity, ActivityType, BabyData, parse_daytime_range
 
 _LOGGER = logging.getLogger(__name__)
@@ -40,7 +52,6 @@ type BabyDaybookConfigEntry = ConfigEntry[BabyDaybookCoordinator]
 @dataclass(slots=True)
 class _SyncState:
     max_svt: datetime | None = None
-    incremental: bool = True
 
 
 class BabyDaybookCoordinator(DataUpdateCoordinator[dict[str, BabyData]]):
@@ -65,11 +76,20 @@ class BabyDaybookCoordinator(DataUpdateCoordinator[dict[str, BabyData]]):
         self._last_full_sync: datetime | None = None
         # Newest server timestamp seen by the most recent full load, per baby.
         self._loaded_svt: dict[str, datetime | None] = {}
+        self._consecutive_failures = 0
+        self._force_full_sync = False
 
     async def _async_update_data(self) -> dict[str, BabyData]:
+        now = dt_util.utcnow()
+        need_full = (
+            not self._babies
+            or self._last_full_sync is None
+            or self._force_full_sync
+            or now - self._last_full_sync >= FULL_RESYNC_INTERVAL
+            or any(state.max_svt is None for state in self._sync.values())
+        )
         try:
-            now = dt_util.utcnow()
-            if self._last_full_sync is None or now - self._last_full_sync >= FULL_RESYNC_INTERVAL:
+            if need_full:
                 await self._async_full_sync()
                 self._last_full_sync = now
             else:
@@ -79,9 +99,34 @@ class BabyDaybookCoordinator(DataUpdateCoordinator[dict[str, BabyData]]):
         except BabyDaybookAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except BabyDaybookApiError as err:
+            self._register_failure(err)
             raise UpdateFailed(str(err)) from err
+        self._register_success()
         self._refresh_views()
         return dict(self._babies)
+
+    def _register_failure(self, err: BabyDaybookApiError) -> None:
+        """Back off, and after a couple of failures arm a recovery full resync."""
+        self._consecutive_failures += 1
+        if self._consecutive_failures >= RECOVER_AFTER_FAILURES:
+            # Re-establish the sync anchor with one full load, instead of
+            # retrying the (failing) incremental query forever.
+            self._force_full_sync = True
+        backoff = DEFAULT_SCAN_INTERVAL * 2 ** min(self._consecutive_failures, 6)
+        self.update_interval = min(backoff, MAX_BACKOFF_INTERVAL)
+        if "app check" in str(err).lower():
+            _LOGGER.warning(
+                "Baby Daybook rejected the request with a Firebase App Check error. "
+                "They may be enforcing App Check, which blocks access from outside "
+                "their official app. Retrying with backoff; this may not recover. (%s)",
+                err,
+            )
+
+    def _register_success(self) -> None:
+        self._consecutive_failures = 0
+        self._force_full_sync = False
+        if self.update_interval != DEFAULT_SCAN_INTERVAL:
+            self.update_interval = DEFAULT_SCAN_INTERVAL
 
     def _refresh_views(self) -> None:
         now = dt_util.utcnow()
@@ -146,29 +191,16 @@ class BabyDaybookCoordinator(DataUpdateCoordinator[dict[str, BabyData]]):
         }
 
     async def _async_incremental_sync(self, baby: BabyData) -> None:
+        """Fetch only activities changed since the last poll.
+
+        Any API error propagates: the coordinator then keeps the last good data,
+        backs off, and schedules a recovery full resync. We never fall back to
+        re-downloading the whole collection on every poll.
+        """
         state = self._sync[baby.uid]
         parent = f"babyData/{baby_doc_id(baby.uid)}"
-        if not state.incremental or state.max_svt is None:
-            # Either queries are not permitted for this account or we have no
-            # anchor yet: fall back to re-reading the whole collection.
-            await self._async_load_baby(baby)
-            state.max_svt = self._loaded_svt.get(baby.uid)
-            return
-        try:
-            docs = await self.api.async_query_changed_since(
-                parent, "dailyActions", state.max_svt
-            )
-        except BabyDaybookApiError as err:
-            if err.status in (400, 403):
-                _LOGGER.warning(
-                    "Incremental sync is not available (%s); falling back to full "
-                    "downloads on every update",
-                    err,
-                )
-                state.incremental = False
-                await self._async_load_baby(baby)
-                return
-            raise
+        assert state.max_svt is not None  # a None anchor forces a full sync instead
+        docs = await self.api.async_query_changed_since(parent, "dailyActions", state.max_svt)
 
         refresh_metadata = False
         for doc in docs:
@@ -196,10 +228,13 @@ class BabyDaybookCoordinator(DataUpdateCoordinator[dict[str, BabyData]]):
                     "activities": len(baby.activities),
                     "types": sorted(baby.types),
                     "groups": len(baby.groups),
-                    "incremental": self._sync.get(uid, _SyncState()).incremental,
                     "max_svt": str(self._sync.get(uid, _SyncState()).max_svt),
                 }
                 for uid, baby in self._babies.items()
             },
             "last_full_sync": str(self._last_full_sync),
+            "consecutive_failures": self._consecutive_failures,
+            "update_interval_seconds": (
+                self.update_interval.total_seconds() if self.update_interval else None
+            ),
         }

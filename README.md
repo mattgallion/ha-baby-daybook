@@ -4,12 +4,12 @@
 
 # Baby Daybook for Home Assistant
 
-> [!CAUTION]
-> **This integration no longer works and can't be fixed, as of December 9, 2026.** Baby Daybook turned on [Firebase App Check](https://firebase.google.com/docs/app-check) enforcement. Every request from outside their official app is now rejected before sign-in even happens — the auth endpoint returns `Firebase App Check token is invalid`, and Firestore returns `Missing or insufficient permissions`. The official app keeps working because it ships a device-attestation provider (Play Integrity on Android, App Attest on iOS) that proves the request comes from a genuine, unmodified install of their app.
+> [!WARNING]
+> **Unstable since December 2026 — it may stop working at any time.** Around December 9, 2026 access started breaking intermittently: requests were rejected (`Missing or insufficient permissions` from Firestore), and at least once the auth endpoint returned `Firebase App Check token is invalid`. [Firebase App Check](https://firebase.google.com/docs/app-check) proves a request comes from a genuine install of the official app, so if Baby Daybook ever enforces it fully, this integration — and every sign-in method it could use — stops working, and there is no legitimate way around it (forging device attestation is circumventing a security control, and this project won't do that).
 >
-> This blocks **every** sign-in method — password, Google, Apple, emailed code — because App Check gates the request, not the login. The only way past it would be to forge a hardware-backed attestation token, which is circumventing a security control and risks the account being banned. **This project will not do that.** Baby Daybook support has said there's no public API yet, and that they'd let users know if one becomes available — so a supported integration may be possible someday, but not today.
+> As of this writing it works again, with the cheap incremental sync. A contributing factor to the earlier outage was a bug, now fixed: when a sync hiccup happened, the integration re-downloaded the whole history every 30 seconds, a self-inflicted load that likely made things worse. It now backs off and recovers instead.
 >
-> The repository stays up for reference. If you installed the integration, disable or remove it so it stops sending requests that will be refused.
+> **Treat this as experimental and expect it to break.** Baby Daybook support has said there's no public API yet, and that they'd let users know if one becomes available.
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/mattgallion/ha-baby-daybook)](https://github.com/mattgallion/ha-baby-daybook/releases/latest)
@@ -213,7 +213,7 @@ Baby Daybook stores volumes in millilitres and temperatures in °C. Volume senso
 
 - Auth: Firebase Auth (`identitytoolkit` / `securetoken`), using the app's public API key and Android app identity headers.
 - Data: Cloud Firestore REST. `babyData/babyUid_<id>/dailyActions` holds activities, `daTypes` holds activity types, and `groups` holds subtypes such as "Formula".
-- Sync: one full download at startup and every 6 hours. In between, each poll queries for documents whose server timestamp `svt` is newer than the last one seen. If your account isn't allowed to run that query, the integration falls back to full downloads and logs a warning.
+- Sync: one full download at startup and every 6 hours. In between, each poll queries for documents whose server timestamp `svt` is newer than the last one seen, so each poll transfers almost nothing. If a poll fails, the integration keeps the last good data, backs off, and after a couple of failures tries one full resync to recover — it never re-downloads the whole history on every poll.
 
 
 ## Icon
